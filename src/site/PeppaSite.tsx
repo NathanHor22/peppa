@@ -297,18 +297,23 @@ function FindDetail({ id, onClose, onFindIt }: { id: FindId; onClose: () => void
 /* ------------------------------------------------------------------ */
 
 const PART_INFO: { id: PartId; name: string; does: string; spec: string }[] = [
-  { id: 'screen', name: 'Touch screen', does: "Peppa's face. Big enough for a picture, a word and one thing to tap.", spec: '2.16″ AMOLED, 480×480, touch' },
+  { id: 'screen', name: 'Touch screen', does: "Peppa's face. Big enough for a picture, a word and one thing to tap.", spec: '2.16″ AMOLED, 480×480, CO5300 driver, CST9220 touch' },
   {
     id: 'shutter',
     name: 'Orange button',
-    does: "One button to snap, and little thumbs can't miss it. In our demo setup, holding it for 3 seconds sends an SOS.",
-    spec: 'On the camera module',
+    does: "One button on top to snap, and little thumbs can't miss it. In our demo setup, holding it for 3 seconds sends an SOS.",
+    spec: 'Function button on the top edge, beside the speaker slots',
   },
-  { id: 'camera', name: 'Camera', does: "Peppa sees. A small 640×480 photo is all the AI needs to name what it's looking at.", spec: 'Camera module, clipped onto the left side' },
+  {
+    id: 'camera',
+    name: 'Camera',
+    does: 'Peppa sees. The lens flips round on a hinge, so it looks at the world while your child looks at the screen.',
+    spec: 'Camera module in the left slot: OV3640 3.2 MP (V1.2) or SC101IOT 1 MP (V1.4), manual focus ring',
+  },
   { id: 'chip', name: 'Chip', does: 'Peppa thinks, and asks for help over Wi-Fi. About 2 to 3 seconds from snap to answer.', spec: 'ESP32-S31, dual-core RISC-V at 320 MHz, Wi-Fi 6, Bluetooth 5.4' },
-  { id: 'memory', name: 'Memory', does: 'Peppa remembers. Room for about 1,500 finds, each with its voice.', spec: '16 MB PSRAM, 16 MB flash, 128 MB storage' },
-  { id: 'audio', name: 'Mic and speaker', does: "Peppa talks, and listens when it's your child's turn to say the word.", spec: 'ES8311 audio chip, microphone, 3 W speaker' },
-  { id: 'battery', name: 'Battery', does: "The prototype's battery is small, so a bigger battery module is next on our list.", spec: 'Prototype battery. Bigger module planned' },
+  { id: 'memory', name: 'Memory', does: 'Peppa remembers. Room for about 1,500 finds, each with its voice.', spec: '16 MB PSRAM, 16 MB NOR flash, 1 Gbit (128 MB) NAND' },
+  { id: 'audio', name: 'Mic and speaker', does: "Peppa talks, and listens when it's your child's turn to say the word.", spec: 'ES8311 codec, NS4150B 3 W amplifier, speaker, microphone' },
+  { id: 'battery', name: 'Battery', does: "The prototype's battery is small, so a bigger battery module is next on our list.", spec: 'Prototype: a small 3.7 V Li-ion pouch. Bigger module planned' },
 ];
 
 /** What the device shows when a scene arrives. Mid-flow screens stay put in their own scene. */
@@ -320,6 +325,7 @@ function screenFor(scene: SceneId, now: ScreenMode): ScreenMode {
   if (scene === 'finds') return 'grid';
   if (scene === 'quest') return 'quest';
   if (scene === 'today') return 'menu';
+  if (scene === 'film') return 'eyes';
   return 'eyes';
 }
 
@@ -337,6 +343,7 @@ export function PeppaSite() {
   const selected = useStage((s) => s.selected);
   const part = useStage((s) => s.part);
   const turn = useStage((s) => s.turn);
+  const flipped = useStage((s) => s.flip);
   const partInfo = PART_INFO.find((p) => p.id === part)!;
   const showingBack = Math.cos(turn) < -0.01; // the back faces the visitor
   const found = useFound();
@@ -444,6 +451,10 @@ export function PeppaSite() {
     playBubbleTap();
   };
   const flip = () => turnBy(Math.PI);
+  const toggleFlip = () => {
+    stage.set({ flip: !stage.get().flip });
+    playBubbleTap();
+  };
   const stepPart = (d: number) => {
     const i = PARTS.indexOf(stage.get().part);
     const next = PARTS[(i + d + PARTS.length) % PARTS.length];
@@ -502,6 +513,9 @@ export function PeppaSite() {
           <a href="#today" className="navlink">
             Prototype
           </a>
+          <a href="#film" className="navlink">
+            Film
+          </a>
           <a href="#inside" className="navlink">
             Inside
           </a>
@@ -532,7 +546,7 @@ export function PeppaSite() {
             <LinkBtn href="#snap" tone="orange">
               Take a picture
             </LinkBtn>
-            <LinkBtn href="#today">See the prototype</LinkBtn>
+            <LinkBtn href="#film">Watch the film</LinkBtn>
           </div>
           <p className="note">This is the plush Peppa we&rsquo;re making. The working prototype is further down.</p>
         </Scene>
@@ -720,8 +734,8 @@ export function PeppaSite() {
           <p className="kicker">Now, the real thing.</p>
           <h2>This is Peppa today.</h2>
           <p className="lede">
-            An ESP-Mosaico screen with a camera module clipped to its left side. It isn&rsquo;t soft yet. It works:
-            snapping, naming in three languages, <q>Your turn</q> and My finds all run on it.
+            An ESP-Mosaico with its flip camera module in the left slot. It isn&rsquo;t soft yet. It works: snapping,
+            naming in three languages, <q>Your turn</q> and My finds all run on it.
           </p>
           <div className="row" role="group" aria-label="Turn the prototype">
             <Btn onClick={() => turnBy(-Math.PI / 4)}>Turn left</Btn>
@@ -729,12 +743,34 @@ export function PeppaSite() {
             <Btn tone="yellow" aria-pressed={showingBack} onClick={flip}>
               {showingBack ? 'Show the front' : 'Show the back'}
             </Btn>
+            <Btn tone="sky" aria-pressed={flipped} onClick={toggleFlip}>
+              Flip the camera
+            </Btn>
           </div>
           <p className="speech" aria-live="polite">
-            {showingBack
-              ? 'The back: the camera lens sits behind the orange button, so it looks where your child points.'
-              : 'The front: the orange button on the left, the touch screen on the right.'}
+            {flipped
+              ? 'Flipped: the camera swings round on its hinge, so the lens faces the world while your child watches the screen.'
+              : showingBack
+                ? 'The back: four screws, the test pads, and the camera’s two flash lights.'
+                : 'The front: the camera’s orange focus ring on the left, the touch screen, and the orange button on top.'}
           </p>
+        </Scene>
+
+        <Scene id="film" scene="film" className="play film">
+          <h2>Watch it work.</h2>
+          <p className="lede">47 seconds with the prototype as it is today.</p>
+          <div className="film-frame">
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster={`${import.meta.env.BASE_URL}video/peppa-demo-poster.jpg`}
+              aria-label="Peppa demo film: the prototype snaps things, names them and asks the child to say the word"
+            >
+              <source src={`${import.meta.env.BASE_URL}video/peppa-demo.mp4`} type="video/mp4" />
+            </video>
+          </div>
+          <p className="note">The film has music. The words on screen are part of the film.</p>
         </Scene>
 
         <Scene id="inside" scene="inside" className="play">
@@ -765,7 +801,7 @@ export function PeppaSite() {
               Next part
             </Btn>
           </div>
-          <p className="note">The parts are the board&rsquo;s real parts. Where they sit inside is drawn to explain, not to scale.</p>
+          <p className="note">The parts and their places follow Espressif&rsquo;s own ESP-Mosaico board photos, simplified.</p>
         </Scene>
 
         <Scene id="dream" scene="dream" className="beat">

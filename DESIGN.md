@@ -13,10 +13,11 @@ Dream, then proof, then the reveal. The plush tells the story; the real prototyp
 5. **My finds** (`#finds`, `#finds/<id>`): the device shows the finds grid. Back returns to the card.
 6. **Today's quest** (`#quest`): take 3 pictures, ticked off from the visitor's own finds.
 7. **Careful** (`#careful`): a knife is blocked (not shown or saved) and the parent app asks the grown-up to check in. Ping my child makes the device show "Mum is calling you!" with I'm Safe. Holding orange for 3 s sends an SOS (demo setup).
-8. **This is Peppa today** (`#today`): the prototype on its own; Turn left, Turn right, Show the back.
-9. **Inside** (`#inside`, `#inside/<part>`): the prototype comes apart. Each part turns to face the visitor and a lock-on ring marks it.
-10. **One more thing** (`#dream`): the prototype shrinks into the plush. "Same brain. Now it's huggable." Concept design.
-11. **Close**: real specs only.
+8. **This is Peppa today** (`#today`): the prototype on its own; Turn left, Turn right, Show the back, Flip the camera. In the toybox the camera flips open by itself so the lens faces the toys.
+9. **Film** (`#film`): the team's 47-second demo, compressed to 720p (`public/video`). It breaks out of the column across the stage.
+10. **Inside** (`#inside`, `#inside/<part>`): the prototype comes apart. Each part turns to face the visitor and a lock-on ring marks it.
+11. **One more thing** (`#dream`): the prototype shrinks into the plush. "Same brain. Now it's huggable." Concept design.
+12. **Close**: real specs only.
 
 ## Device screens
 Every screen on the 3D device follows the team's UI mockups (UI MOCKUPS-1.pdf): cream ground `#F6EEDB`, deep green `#405C35` for the main action, butter `#F2CD75` pills, sky `#A8CCE0` for the second choice, flat round illustrations and Nunito type. Drawn in `src/site/screen.ts`. The parent's phone is the "My Little Explorer" app from the same mockups.
@@ -24,7 +25,7 @@ Every screen on the 3D device follows the team's UI mockups (UI MOCKUPS-1.pdf): 
 ## Material
 - **Two models, both built in Blender from code** (`/blender`, outputs in `public/models`).
   - `plush.py`: Peppa is sewn from flat panels and inflated with a cloth simulation, so panels puff and seams pucker. The screen window is pinned flat, as a rigid screen would hold it.
-  - `prototype.py`: the ESP-Mosaico as it is today. The camera module with the orange button sits on the left and the touch screen on the right. Every part is its own `Part_*` group with an `explode` offset.
+  - `prototype.py`: the team's black ESP-Mosaico as it is today, built from Espressif's V1.2 user guide photos and the demo footage. Front: black glass over the 2.16″ AMOLED. Top edge: six speaker slots and the orange Function (AI) button. Right edge: the H1 2×10 header holes and the printed pin legend. Bottom: POWER pill, USB-C, BOOT pill, LED and mic holes. Back: logo plate, QR code, four screws, seven gold pads. Left slot: the flip camera module, with an orange manual-focus ring, hinged on its outer edge (`CamHinge`), and flash LEDs and a red status LED on its back. Inside: CoreBoard (diagonal ESP32-S31, PSRAM, NOR flash, IMU, ES8311, vibration motor, tact switches) and BaseBoard (speaker, 60-pin BTB, pouch battery, headers, JST leads). Every part is its own `Part_*` group with an `explode` offset. Printed decals (`print_*` materials) are drawn as canvases in `src/site/prints.ts`.
 - Rebuild: `blender -b -P blender/plush.py -- public/models`, then compress with `gltf-transform meshopt`.
 - Peppa is a yellow bear-eared plush and must never look like a pig.
 

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { C, SAMPLE_CHILD, SAMPLE_PLACE, type ObjectId } from './data';
 import { finds, stage, type PartId, type SceneId } from './store';
 import { drawPhoneApp, drawScreen } from './screen';
+import { printMaterial } from './prints';
 
 /* ------------------------------------------------------------------ */
 /* Plush material: fleece sheen + a woven bump so light catches fabric */
@@ -160,6 +161,8 @@ function layout(scene: SceneId, actor: Actor, found: string[]): Pose {
       return actor === 'proto' ? { p: [0, 0, 0], s: 1.55 } : HIDE;
     case 'inside':
       return actor === 'proto' ? { p: [0.05, 0.05, 0], s: 1.2 } : HIDE;
+    case 'film':
+      return HIDE;
     case 'dream':
       // the prototype shrinks into the plush: same brain, new body
       if (actor === 'plush') return { p: [0, -0.1, 0], s: 1.08 };
@@ -358,12 +361,22 @@ function PlushPeppa() {
 /** Yaw and pitch that show each part best in the exploded view. */
 const PART_VIEW: Record<PartId, [number, number]> = {
   screen: [-0.45, 0.12],
-  shutter: [-0.2, 0.1],
-  camera: [Math.PI - 0.7, 0.2],
-  chip: [-0.95, 0.38],
-  memory: [-0.95, 0.38],
-  audio: [-0.9, 0.05],
-  battery: [Math.PI - 0.5, 0.28],
+  shutter: [-0.3, 0.45],
+  camera: [0.55, 0.15],
+  chip: [-0.6, 0.3],
+  memory: [-0.6, 0.3],
+  audio: [-0.75, 0.1],
+  battery: [-0.45, -0.25],
+};
+
+const FOCUS: Record<string, string> = {
+  screen: 'Screen',
+  shutter: 'FnButton',
+  camera: 'LensGlass',
+  chip: 'Esp32S31',
+  memory: 'Psram',
+  audio: 'SpeakerHolder',
+  battery: 'Battery',
 };
 
 type PartNode = { node: THREE.Object3D; id: string; dir: THREE.Vector3; center: THREE.Vector3 };
@@ -376,6 +389,11 @@ function Prototype() {
   const root = useModel('peppa-prototype', (m) => {
     if (m.name === 'screen') return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
     if (m.name === 'lens_glass') return plushMaterial(m.name);
+    const print = printMaterial(m.name);
+    if (print) return print;
+    // full metals mirror a near-empty studio and go black; keep them reading as silver and gold
+    if (m.name === 'proto_metal') return new THREE.MeshStandardMaterial({ color: '#C3C9CF', metalness: 0.55, roughness: 0.3 });
+    if (m.name === 'proto_gold') return new THREE.MeshStandardMaterial({ color: '#D9B25A', metalness: 0.5, roughness: 0.3 });
     // matte black plastic: lifted just enough that its edges catch the light
     if (m.name.startsWith('proto_shell')) return new THREE.MeshPhysicalMaterial({ color: m.name.endsWith('edge') ? '#3A3F46' : '#2B2F35', roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 });
     return null;
@@ -386,11 +404,16 @@ function Prototype() {
     root.children.forEach((n) => {
       const ex = n.userData.explode as number[] | undefined;
       if (!n.name.startsWith('Part_') || !ex) return;
-      const box = new THREE.Box3().setFromObject(n);
-      out.push({ node: n, id: n.userData.label as string, dir: new THREE.Vector3(ex[0], ex[1], ex[2]), center: box.getCenter(new THREE.Vector3()) });
+      const id = n.userData.label as string;
+      // aim the lock-on ring at the piece people recognise (the lens, the chip), not the group's middle
+      const focus = (FOCUS[id] && n.getObjectByName(FOCUS[id])) || n;
+      const box = new THREE.Box3().setFromObject(focus);
+      out.push({ node: n, id, dir: new THREE.Vector3(ex[0], ex[1], ex[2]), center: box.getCenter(new THREE.Vector3()) });
     });
     return out;
   }, [root]);
+  const hinge = useMemo(() => root.getObjectByName('CamHinge') ?? null, [root]);
+  const flipAmt = useRef(0);
 
   useFrame(({ clock }, dt) => {
     const st = stage.get();
@@ -399,6 +422,11 @@ function Prototype() {
     const k = calm ? 1 : 1 - Math.exp(-dt * 4);
     const inside = st.scene === 'inside';
     spread.current += ((inside ? 1 : 0) - spread.current) * k;
+
+    // the camera flips round its hinge: open in the toybox (lens toward the toys), or when the visitor asks
+    const open = st.scene === 'snap' || (st.scene === 'today' && st.flip);
+    flipAmt.current += ((open ? 1 : 0) - flipAmt.current) * (calm ? 1 : 1 - Math.exp(-dt * 3.2));
+    if (hinge) hinge.rotation.y = flipAmt.current * Math.PI;
 
     parts.forEach((p) => {
       const pop = inside && p.id === st.part ? 0.22 : 0;
@@ -439,7 +467,6 @@ function Prototype() {
       if (sel) {
         const pos = sel.center.clone().add(sel.node.position);
         r.position.lerp(pos, calm ? 1 : 0.2);
-        r.position.z = pos.z + 0.12;
         // keep the ring facing the visitor while the device turns under it
         r.quaternion.copy(g ? g.quaternion.clone().invert() : r.quaternion);
         r.rotateZ(calm ? 0 : t * 0.5);

@@ -14,6 +14,7 @@ export type SceneId =
   | 'careful'
   | 'quest'
   | 'today'
+  | 'film'
   | 'inside'
   | 'dream'
   | 'close';
@@ -52,6 +53,8 @@ export interface StageState {
   turn: number;
   /** The part highlighted in the exploded view. */
   part: PartId;
+  /** The visitor has flipped the camera module open on its hinge. */
+  flip: boolean;
 }
 
 const FOUND_KEY = 'peppa-finds-v1';
@@ -77,6 +80,7 @@ let state: StageState = {
   pointer: { x: 0, y: 0 },
   turn: 0,
   part: 'screen',
+  flip: false,
   reducedMotion:
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
